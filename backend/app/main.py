@@ -1,10 +1,16 @@
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.database.connection import connect_database, close_database
+from app.database.connection import (
+    close_database,
+    connect_database,
+    is_database_ready,
+)
 
 from app.auth.routes import router as auth_router
 from app.routes.admin import router as admin_router
@@ -13,11 +19,17 @@ from app.routes.viewer import router as viewer_router
 from app.routes.research import router as research_router
 
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    connect_database()
-    yield
-    close_database()
+    try:
+        if not connect_database():
+            logger.warning("Application starting with database unavailable.")
+        yield
+    finally:
+        close_database()
 
 
 app = FastAPI(
@@ -57,4 +69,21 @@ def health_check():
     return {
         "status": "healthy",
         "application": settings.APP_NAME
+    }
+
+
+@app.get("/ready")
+def readiness_check():
+    if not is_database_ready():
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "not_ready",
+                "database": "unavailable"
+            }
+        )
+
+    return {
+        "status": "ready",
+        "database": "connected"
     }

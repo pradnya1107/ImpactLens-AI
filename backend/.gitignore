@@ -1,35 +1,13 @@
-# venv/
-# __pycache__/
-# *.pyc
-# .env
-# .pytest_cache/
-# .coverage
-# htmlcov/
-# .idea/
-# .vscode/
-
-# Environment variables
 .env
 .env.*
 !.env.example
-
-# Python
-venv/
-.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
-
-# Node
-node_modules/
-dist/
-build/
-
-# IDE
+venv/
+.venv/
 .idea/
 .vscode/
-
-# Logs
 *.log
