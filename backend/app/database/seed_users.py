@@ -51,6 +51,7 @@ def seed_users():
 
             user["email"] = user["email"].lower()
             user["password"] = hash_password(password)
+            user["is_active"] = True
 
             users.update_one(
                 {"email": user["email"]},
