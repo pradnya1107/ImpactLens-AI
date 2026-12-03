@@ -22,7 +22,14 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
 
     GOOGLE_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    LLM_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
+    LLM_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
+
     TAVILY_API_KEY: str = ""
+    TAVILY_TIMEOUT_SECONDS: float = Field(default=15.0, gt=0)
+    TAVILY_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
+    TAVILY_MAX_RESULTS: int = Field(default=5, ge=1, le=10)
 
     LANGSMITH_TRACING: bool = False
     LANGSMITH_API_KEY: str = ""
