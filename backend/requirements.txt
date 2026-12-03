@@ -9,6 +9,7 @@ langchain-google-genai
 langchain-community
 tavily-python
 pymongo
+certifi
 langgraph-checkpoint-mongodb
 python-jose[cryptography]
 passlib[bcrypt]
