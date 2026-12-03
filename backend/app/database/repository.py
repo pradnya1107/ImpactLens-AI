@@ -80,6 +80,7 @@ def save_research_run(
         "analysis": research_result.get("analysis", {}),
         "final_report": research_result.get("final_report", ""),
         "errors": research_result.get("errors", []),
+        "visibility": research_result.get("visibility", "private"),
         "created_at": datetime.now(timezone.utc),
     }
 
@@ -144,3 +145,84 @@ def get_research_run_by_id(
         return record
     except PyMongoError as error:
         raise RuntimeError("Unable to retrieve research run.") from error
+
+
+def list_all_research(limit: int = 50) -> list[dict]:
+    if limit <= 0:
+        raise ValueError("Limit must be a positive integer.")
+
+    collection = get_research_collection()
+    try:
+        records = collection.find({}).sort("created_at", -1).limit(limit)
+        results = []
+        for record in records:
+            if "_id" in record:
+                record["_id"] = str(record["_id"])
+            results.append(record)
+        return results
+    except PyMongoError as error:
+        raise RuntimeError("Unable to retrieve research records.") from error
+
+
+def list_shared_reports(limit: int = 20) -> list[dict]:
+    if limit <= 0:
+        raise ValueError("Limit must be a positive integer.")
+
+    collection = get_research_collection()
+    try:
+        records = (
+            collection.find({"visibility": "shared"})
+            .sort("created_at", -1)
+            .limit(limit)
+        )
+        results = []
+        for record in records:
+            if "_id" in record:
+                record["_id"] = str(record["_id"])
+            results.append(record)
+        return results
+    except PyMongoError as error:
+        raise RuntimeError("Unable to retrieve shared reports.") from error
+
+
+def get_shared_report_by_id(research_id: str) -> dict | None:
+    cleaned_id = validate_research_id(research_id)
+    collection = get_research_collection()
+    try:
+        record = collection.find_one({"research_id": cleaned_id, "visibility": "shared"})
+        if record is None:
+            return None
+        if "_id" in record:
+            record["_id"] = str(record["_id"])
+        return record
+    except PyMongoError as error:
+        raise RuntimeError("Unable to retrieve shared report.") from error
+
+
+def update_research_visibility(
+    research_id: str,
+    visibility: str,
+    user_email: str,
+    allow_all: bool = False,
+) -> dict | None:
+    cleaned_id = validate_research_id(research_id)
+    normalized_visibility = visibility.strip().lower()
+    if normalized_visibility not in {"private", "shared"}:
+        raise ValueError("Visibility must be 'private' or 'shared'.")
+
+    collection = get_research_collection()
+    query: dict[str, Any] = {"research_id": cleaned_id}
+    if not allow_all:
+        query["user_email"] = user_email.strip().lower()
+
+    try:
+        existing = collection.find_one(query)
+        if existing is None:
+            return None
+        collection.update_one(query, {"$set": {"visibility": normalized_visibility}})
+        updated = collection.find_one(query)
+        if updated and "_id" in updated:
+            updated["_id"] = str(updated["_id"])
+        return updated
+    except PyMongoError as error:
+        raise RuntimeError("Unable to update research visibility.") from error

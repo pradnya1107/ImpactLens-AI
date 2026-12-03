@@ -1,5 +1,7 @@
 import logging
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -9,6 +11,7 @@ from app.database.repository import (
     get_research_run_by_id,
     get_user_research,
     save_research_run,
+    update_research_visibility,
 )
 
 logger = logging.getLogger(__name__)
@@ -24,6 +27,10 @@ class ResearchRequest(BaseModel):
         min_length=5,
         max_length=1000
     )
+
+
+class VisibilityUpdateRequest(BaseModel):
+    visibility: Literal["private", "shared"]
 
 
 @router.get("/")
@@ -168,4 +175,49 @@ def get_research_detail(
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve research run."
+        )
+
+
+@router.patch("/{research_id}/visibility")
+def set_research_visibility(
+    research_id: str,
+    payload: VisibilityUpdateRequest,
+    current_user: dict = Depends(
+        require_roles("admin", "analyst")
+    )
+):
+    try:
+        allow_all = str(current_user["role"]).strip().lower() == "admin"
+        updated = update_research_visibility(
+            research_id=research_id,
+            visibility=payload.visibility,
+            user_email=current_user["email"],
+            allow_all=allow_all,
+        )
+
+        if updated is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Research run not found."
+            )
+
+        return {
+            "research_id": updated["research_id"],
+            "visibility": updated["visibility"],
+        }
+
+    except HTTPException:
+        raise
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    except RuntimeError as error:
+        logger.exception("Research visibility update database error")
+        raise HTTPException(
+            status_code=503,
+            detail=str(error)
         )
