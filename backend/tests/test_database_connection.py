@@ -47,3 +47,11 @@ def test_successful_connection_is_ready_and_closed_cleanly(monkeypatch):
     assert mongo_client.closed is True
     assert connection.client is None
     assert connection.database is None
+
+
+def test_build_client_kwargs_uses_certifi_only_for_tls_uris():
+    local_kwargs = connection._build_client_kwargs("mongodb://localhost:27017")
+    assert "tlsCAFile" not in local_kwargs
+
+    atlas_kwargs = connection._build_client_kwargs("mongodb+srv://cluster.example.net/db")
+    assert "tlsCAFile" in atlas_kwargs

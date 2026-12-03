@@ -1,5 +1,6 @@
 import logging
 
+import certifi
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
@@ -10,6 +11,14 @@ logger = logging.getLogger(__name__)
 
 client = None
 database = None
+
+
+def _build_client_kwargs(uri: str) -> dict:
+    kwargs: dict = {"serverSelectionTimeoutMS": 5000}
+    lowered = uri.lower()
+    if lowered.startswith("mongodb+srv://") or "tls=true" in lowered or "ssl=true" in lowered:
+        kwargs["tlsCAFile"] = certifi.where()
+    return kwargs
 
 
 def connect_database() -> bool:
@@ -28,7 +37,7 @@ def connect_database() -> bool:
     try:
         candidate_client = MongoClient(
             settings.MONGODB_URI,
-            serverSelectionTimeoutMS=5000
+            **_build_client_kwargs(settings.MONGODB_URI),
         )
 
         candidate_client.admin.command("ping")
